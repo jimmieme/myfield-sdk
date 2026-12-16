@@ -243,6 +243,8 @@ export declare type Instance = {
     /** Remote access for the default bucket; the app owns encryption and local storage. */
     readonly remote: {
         getBucket(): RemoteBucket;
+        /** Sends a request to a `/v1/api/` path on the authorized API origin with the Instance session; redirects are refused. */
+        fetch(path: string, init?: RequestInit): Promise<Response>;
     };
     /** Current connection state. */
     readonly state: BucketState;

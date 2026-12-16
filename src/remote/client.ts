@@ -6,11 +6,14 @@ export type RemoteClientOptions = {
   apiBase: string;
   mfid: string;
   bucketId: string;
-  getCredential(): { token: string } | Promise<{ token: string }>;
+  getCredential(forceRefresh?: boolean): { token: string } | Promise<{ token: string }>;
   fetch?: typeof globalThis.fetch;
 };
 
-export type RemoteClient = { getBucket(): RemoteBucketClient };
+export type RemoteClient = {
+  getBucket(): RemoteBucketClient;
+  fetch(path: string, init?: RequestInit): Promise<Response>;
+};
 
 export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
   if (!isRecord(options)) throw new ClientError("INVALID_INPUT", "Client options are required");
@@ -33,6 +36,38 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     return httpRequest(path, { ...init, headers });
   };
 
+  const base = new URL(options.apiBase);
+  const send = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const authorized = async (url: string, init: RequestInit, forceRefresh: boolean) => {
+    const credential = await getCredential(forceRefresh);
+    requireString(credential?.token, "token");
+    init.signal?.throwIfAborted();
+    const headers = new Headers(init.headers);
+    headers.set("authorization", `Bearer ${credential.token}`);
+    try { return await send(url, { ...init, headers, credentials: "omit", redirect: "error" }); }
+    catch (cause) {
+      init.signal?.throwIfAborted();
+      throw new ClientError("NETWORK_ERROR", "Network request failed", { retryable: true, cause });
+    }
+  };
+  const fetchApi = async (path: unknown, init: RequestInit = {}): Promise<Response> => {
+    if (typeof path !== "string" || !path.startsWith("/v1/api/")) {
+      throw new ClientError("INVALID_INPUT", "path must start with /v1/api/");
+    }
+    const url = new URL(path, base);
+    if (url.origin !== base.origin || !url.pathname.startsWith("/v1/api/")) {
+      throw new ClientError("INVALID_INPUT", "path must stay on the API origin");
+    }
+    if (!isRecord(init as unknown) || (typeof ReadableStream !== "undefined" && init.body instanceof ReadableStream)) {
+      throw new ClientError("INVALID_INPUT", "init must be RequestInit without a streaming body");
+    }
+    init.signal?.throwIfAborted();
+    const response = await authorized(url.href, init, false);
+    if (response.status !== 401) return response;
+    void response.body?.cancel().catch(() => {});
+    return authorized(url.href, init, true);
+  };
+
   const bucket = createBucketClient(request, bucketId);
-  return { getBucket: () => bucket };
+  return { getBucket: () => bucket, fetch: fetchApi };
 }

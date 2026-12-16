@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `instance.remote.fetch()` for MyField API requests with the Instance
+  session, refreshing once on `401` and refusing redirects.
+
 ## 0.9.3
 
 - Use HTTP polling for `watchFeed()` with the existing hint format.
