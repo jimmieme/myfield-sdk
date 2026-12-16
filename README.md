@@ -87,7 +87,7 @@ and local storage, encrypting with `getBucketKey()`. See
 
 | Entry | Contents |
 | --- | --- |
-| `@myfield/sdk` | `createInstance`, `instance.remote.getBucket`, public types and error classes |
+| `@myfield/sdk` | `createInstance`, `instance.remote.getBucket`, `instance.remote.fetch`, public types and error classes |
 
 Local persistence defaults to IndexedDB. A memory backend is available for
 tests and ephemeral clients; custom storage factories are lower-level

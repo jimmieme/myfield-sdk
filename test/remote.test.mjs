@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createServer } from "node:http";
 import { ClientError } from "../src/index.ts";
 import { createRemoteClient } from "../src/remote/client.ts";
 
@@ -278,4 +279,28 @@ test("Remote client caches its bucket and shares the captured request context", 
   assert.equal(calls[1].headers.get("x-myfield-mfid"), options.mfid);
   assert.equal(calls[0].headers.get("authorization"), "Bearer first");
   assert.equal(calls[1].headers.get("authorization"), "Bearer second");
+});
+
+test("remote fetch refuses redirects that would carry the session off /v1/api/ or off the API origin", async t => {
+  const seen = [];
+  const listen = handler => new Promise(resolve => {
+    const server = createServer(handler).listen(0, "127.0.0.1", () => resolve(server));
+    t.after(() => server.close());
+  });
+  const other = await listen((request, response) => {
+    seen.push(["other", request.url, request.headers.authorization]);
+    response.end("{}");
+  });
+  const api = await listen((request, response) => {
+    seen.push(["api", request.url, request.headers.authorization]);
+    const target = request.url === "/v1/api/same" ? "/private" : `http://127.0.0.1:${other.address().port}/v1/api/x`;
+    if (request.url === "/private") return response.end("{}");
+    response.writeHead(302, { location: target }).end();
+  });
+  const remote = createRemoteClient({ ...options, apiBase: `http://127.0.0.1:${api.address().port}`,
+    getCredential: () => ({ token: "secret" }) });
+  for (const path of ["/v1/api/same", "/v1/api/cross"]) {
+    await assert.rejects(remote.fetch(path, { redirect: "follow" }), errorCode("NETWORK_ERROR"));
+  }
+  assert.deepEqual(seen, [["api", "/v1/api/same", "Bearer secret"], ["api", "/v1/api/cross", "Bearer secret"]]);
 });
