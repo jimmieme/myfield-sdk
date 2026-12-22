@@ -36,7 +36,7 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     return httpRequest(path, { ...init, headers });
   };
 
-  const base = new URL(options.apiBase);
+  const base = new URL("/v1/api/", options.apiBase);
   const send = options.fetch ?? globalThis.fetch.bind(globalThis);
   const authorized = async (url: string, init: RequestInit, forceRefresh: boolean) => {
     const credential = await getCredential(forceRefresh);
@@ -51,12 +51,12 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     }
   };
   const fetchApi = async (path: unknown, init: RequestInit = {}): Promise<Response> => {
-    if (typeof path !== "string" || !path.startsWith("/v1/api/")) {
-      throw new ClientError("INVALID_INPUT", "path must start with /v1/api/");
+    if (typeof path !== "string" || !path || /^[/?]|^[a-z][a-z\d+.-]*:|[\s\\#]/i.test(path)) {
+      throw new ClientError("INVALID_INPUT", "path must be relative to the API base");
     }
     const url = new URL(path, base);
-    if (url.origin !== base.origin || !url.pathname.startsWith("/v1/api/")) {
-      throw new ClientError("INVALID_INPUT", "path must stay on the API origin");
+    if (url.origin !== base.origin || url.pathname === base.pathname || !url.pathname.startsWith(base.pathname)) {
+      throw new ClientError("INVALID_INPUT", "path must stay within the API base");
     }
     if (!isRecord(init as unknown) || (typeof ReadableStream !== "undefined" && init.body instanceof ReadableStream)) {
       throw new ClientError("INVALID_INPUT", "init must be RequestInit without a streaming body");

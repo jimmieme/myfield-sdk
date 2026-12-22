@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Add `instance.remote.fetch()` for MyField API requests with the Instance
-  session, refreshing once on `401` and refusing redirects.
+- Add `instance.remote.fetch()` for relative MyField API paths with the
+  Instance session, refreshing once on `401` and refusing redirects.
 
 ## 0.9.3
 

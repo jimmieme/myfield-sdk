@@ -278,18 +278,20 @@ connect instead of persisting it. It makes no request, so revocation shows up on
 after another Remote call fails. Rejections: `NOT_AUTHORIZED`, `AbortError`,
 `INVALID_STATE`.
 
-`instance.remote.fetch(path, init)` sends a request to a `/v1/api/` path on the
-authorized API origin with the Instance session as `Authorization: Bearer`, for
-MyField APIs outside the bucket methods, such as publication. It returns the
-Response without raising HTTP errors. A `401` refreshes the session and retries
-once; a second `401` disconnects with `NOT_AUTHORIZED`. Redirects are refused
-and throw `NETWORK_ERROR`, so the session never follows one. Other origins,
-paths and streaming bodies throw `INVALID_INPUT`; a missing connection throws
-`NOT_AUTHORIZED`.
+`instance.remote.fetch(path, init)` sends a request to a MyField API with the
+Instance session as `Authorization: Bearer`. Pass a relative path such as
+`publish` or `publish?scope=card` without a leading slash. The SDK resolves it
+under `/v1/api/` on the authorized API origin.
+
+The method returns the HTTP response, including error statuses. A `401`
+refreshes the session and retries once. A second `401` disconnects the Instance
+and returns that response. Redirects throw `NETWORK_ERROR`. Absolute paths,
+fragments, paths outside the API base and streaming bodies throw
+`INVALID_INPUT`. A missing connection throws `NOT_AUTHORIZED`.
 
 CAS rejection returns `{ok:false, reason}`; other failures throw `ClientError`.
 After an uncertain failure, preserve version IDs, bytes and local edits.
-All Remote requests support cancellation with `{ signal }` and do not automatically retry.
+Remote requests support cancellation with `{ signal }`.
 
 ### Discovery and change hints
 

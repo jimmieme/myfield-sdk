@@ -13,7 +13,7 @@ Application identity, authorization and access to Local and Remote buckets.
 | <a id="namespace"></a> `namespace` | `readonly` | `string` | Local persistence namespace; never sent as the remote bucket ID. |
 | <a id="remote"></a> `remote` | `readonly` | `object` | Remote access for the default bucket; the app owns encryption and local storage. |
 | `remote.getBucket` | `public` | () => [`RemoteBucket`](RemoteBucket.md) | - |
-| `remote.fetch` | `public` | (`path`, `init?`) => `Promise`\<`Response`\> | Sends a request to a `/v1/api/` path on the authorized API origin with the Instance session; redirects are refused. |
+| `remote.fetch` | `public` | (`path`, `init?`) => `Promise`\<`Response`\> | Sends an Instance request to a relative path under the authorized MyField API base. Redirects are refused. |
 | <a id="state"></a> `state` | `readonly` | [`BucketState`](BucketState.md) | Current connection state. |
 
 ## Methods
