@@ -121,10 +121,10 @@ export type Bucket = {
 export type Instance = {
   /** Local persistence namespace; never sent as the remote bucket ID. */
   readonly namespace: string;
-  /** Remote access for the default bucket; the app owns encryption and local storage. */
+  /** Access to the default Remote bucket and authenticated MyField API requests. */
   readonly remote: {
     getBucket(): RemoteBucket;
-    /** Sends a request to a `/v1/api/` path on the authorized API origin with the Instance session; redirects are refused. */
+    /** Sends an Instance request to a relative MyField API path. */
     fetch(path: string, init?: RequestInit): Promise<Response>;
   };
   /** Current connection state. */

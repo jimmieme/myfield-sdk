@@ -269,6 +269,8 @@ retaining keys and objects.
 
 `commit()` submits app-encoded metadata and encrypted bytes against
 `expectedHeadVersionId`; null requests creation. The app owns encryption and merge.
+A CAS rejection returns `{ok:false, reason}`. Other failures throw `ClientError`.
+After an uncertain failure, preserve version IDs, bytes and local edits.
 
 `getBucketKey()` returns `{ bucketId, keyId, cryptoKey }` for encrypting Remote
 payloads: the remote bucket ID used in API paths and the granted key as a
@@ -278,18 +280,20 @@ connect instead of persisting it. It makes no request, so revocation shows up on
 after another Remote call fails. Rejections: `NOT_AUTHORIZED`, `AbortError`,
 `INVALID_STATE`.
 
-`instance.remote.fetch(path, init)` sends a request to a `/v1/api/` path on the
-authorized API origin with the Instance session as `Authorization: Bearer`, for
-MyField APIs outside the bucket methods, such as publication. It returns the
-Response without raising HTTP errors. A `401` refreshes the session and retries
-once; a second `401` disconnects with `NOT_AUTHORIZED`. Redirects are refused
-and throw `NETWORK_ERROR`, so the session never follows one. Other origins,
-paths and streaming bodies throw `INVALID_INPUT`; a missing connection throws
-`NOT_AUTHORIZED`.
+Remote requests support cancellation with `{ signal }`.
 
-CAS rejection returns `{ok:false, reason}`; other failures throw `ClientError`.
-After an uncertain failure, preserve version IDs, bytes and local edits.
-All Remote requests support cancellation with `{ signal }` and do not automatically retry.
+### Authenticated API requests
+
+`instance.remote.fetch(path, init?)` sends a request with the connected
+Instance session. Pass a relative path without a leading slash, such as
+`publish` or `publish?scope=card`. The SDK resolves it under `/v1/api/` on
+the authorized API origin.
+
+It returns the HTTP response. On `401`, the SDK refreshes the session and
+retries once. A second `401` disconnects the Instance and returns that
+response. Redirects fail with `NETWORK_ERROR`. Invalid paths and streaming
+bodies fail with `INVALID_INPUT`. A missing connection fails with
+`NOT_AUTHORIZED`.
 
 ### Discovery and change hints
 

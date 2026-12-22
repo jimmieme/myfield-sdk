@@ -299,7 +299,7 @@ test("remote fetch refuses redirects that would carry the session off /v1/api/ o
   });
   const remote = createRemoteClient({ ...options, apiBase: `http://127.0.0.1:${api.address().port}`,
     getCredential: () => ({ token: "secret" }) });
-  for (const path of ["/v1/api/same", "/v1/api/cross"]) {
+  for (const path of ["same", "cross"]) {
     await assert.rejects(remote.fetch(path, { redirect: "follow" }), errorCode("NETWORK_ERROR"));
   }
   assert.deepEqual(seen, [["api", "/v1/api/same", "Bearer secret"], ["api", "/v1/api/cross", "Bearer secret"]]);
